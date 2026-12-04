@@ -46,6 +46,30 @@ jobs:
             touch local.dev.properties
           fi
 
+      - name: Validate QR login configuration
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          properties = {}
+          for raw_line in Path("local.dev.properties").read_text(errors="replace").splitlines():
+              line = raw_line.strip()
+              if not line or line.startswith(("#", "!")) or "=" not in line:
+                  continue
+              key, value = line.split("=", 1)
+              properties[key.strip()] = value.strip()
+
+          backend_url = properties.get("NUVIO_SUPABASE_URL", "")
+          publishable_key = properties.get("NUVIO_SUPABASE_ANON_KEY", "")
+
+          if backend_url != "https://api.nuvio.tv":
+              raise SystemExit("QR login config validation failed: NUVIO_SUPABASE_URL is missing or not the official backend URL.")
+          if not publishable_key:
+              raise SystemExit("QR login config validation failed: NUVIO_SUPABASE_ANON_KEY is missing or empty.")
+
+          print("QR login configuration validation passed (backend URL verified; public key present).")
+          PY
+
       - name: Prepare CI signing config
         run: |
           keytool -genkeypair \
