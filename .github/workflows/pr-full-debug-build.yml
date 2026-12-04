@@ -44,10 +44,22 @@ jobs:
             touch local.properties
           fi
 
+          # Preserve repository-provided official Nuvio Cloud defaults. CI-specific
+          # values may still come from the secret, but checked-in client defaults
+          # are appended last so stale local secret values cannot override them.
+          if [ -f local.dev.properties ]; then
+            cp local.dev.properties "$RUNNER_TEMP/local.dev.properties.defaults"
+          fi
+
           if [ -n "$LOCAL_DEV_PROPERTIES_BASE64" ]; then
             printf '%s' "$LOCAL_DEV_PROPERTIES_BASE64" | base64 --decode > local.dev.properties
           else
             touch local.dev.properties
+          fi
+
+          if [ -f "$RUNNER_TEMP/local.dev.properties.defaults" ]; then
+            printf '\n# Repository-provided defaults (take precedence for official client config).\n' >> local.dev.properties
+            cat "$RUNNER_TEMP/local.dev.properties.defaults" >> local.dev.properties
           fi
 
       - name: Prepare CI signing config
